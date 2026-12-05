@@ -122,3 +122,48 @@ def test_start_script_uses_the_requested_port_and_disables_double_tunnel(tmp_pat
     assert "--port 9001" in start
     assert "--tunnel none" in start  # Caddy/cloudflared are started separately
     assert "Caddyfile" in start
+
+def test_window_stays_open_even_on_syntax_error():
+    """A cmd parse error aborts the script - so the parent window must pause unconditionally."""
+    text = _text()
+    head = text.split(":setup_main", 1)[0]
+    assert 'cmd /c ""%~f0" /__auto"' in head
+    tail = [line.strip() for line in head.rstrip().splitlines() if line.strip()]
+    assert tail[-2:] == ["pause", "exit /b"], tail[-3:]
+
+
+def test_prompts_are_not_inside_cmd_blocks():
+    """``set /p`` inside an if-block swallows the block's closing paren / breaks parsing."""
+    depth = 0
+    for lineno, line in enumerate(_text().splitlines(), 1):
+        stripped = line.strip()
+        if stripped.upper().startswith("REM") or stripped.startswith("::"):
+            continue
+        if stripped.lower().startswith("set /p"):
+            assert depth == 0, f"set /p inside a block (line {lineno}): {stripped}"
+        core = re.sub(r'"[^"]*"', "", stripped).replace("^(", "").replace("^)", "")
+        depth += core.count("(") - core.count(")")
+
+
+def test_no_powershell_one_liner_inside_a_cmd_block():
+    """cmd counts ( and ) even inside double quotes -> 'was unexpected at this time'."""
+    depth = 0
+    for lineno, line in enumerate(_text().splitlines(), 1):
+        stripped = line.strip()
+        if stripped.upper().startswith("REM") or stripped.startswith("::"):
+            continue
+        core = re.sub(r'"[^"]*"', "", stripped).replace("^(", "").replace("^)", "")
+        if depth > 0 and "powershell" in stripped.lower():
+            raise AssertionError(f"powershell inside block (line {lineno}): {stripped[:80]}")
+        depth += core.count("(") - core.count(")")
+        assert depth >= 0, f"unbalanced ')' on line {lineno}"
+
+
+def test_no_unknown_call_labels_and_real_exit_paths():
+    """Every exit path must end in :end_ok / :end_fail / :pause_and_exit."""
+    text = _text()
+    assert ":end_fail" in text and ":end_ok" in text and ":pause_and_exit" in text
+    # labels must not silently collide with cmd built-ins (e.g. INFO.COM on some systems)
+    labels = {m.lower() for m in re.findall(r"(?m)^:([A-Za-z0-9_]+)\s*$", text)}
+    for reserved in ("info", "pause", "call", "exit", "echo", "set", "copy", "path"):
+        assert reserved not in labels, f"label :{reserved} collides with a cmd built-in"

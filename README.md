@@ -131,9 +131,13 @@ Then the script writes five helper scripts into the same folder:
 * `Tests ausfuehren.bat` - full test suite
 * `Befehle.bat` - `clippedai --help`
 
-Command line switches: `/S` (silent), `/NoCaddy`, `/NoTunnel`, `/Domain=clips.example.com`,
-`/Mail=du@example.com`. Everything is logged to `%LOCALAPPDATA%\ClippedAI\logs\install.log`
-(secrets are never written to that log).
+Command line switches: `/S` (silent), `/NoCaddy`, `/NoTunnel`, `/Debug`,
+`/Domain=clips.example.com`, `/Mail=du@example.com`. Everything is logged to
+`%LOCALAPPDATA%\ClippedAI\logs\install.log` (secrets are never written to that log).
+
+The window always stays open: a double click runs the script in a child process, so even if cmd
+aborts on a syntax error the parent window shows the log path and waits for a keypress. If a run
+fails, start it with `/Debug` to see every line.
 
 **Public HTTPS on Windows** needs one of these:
 

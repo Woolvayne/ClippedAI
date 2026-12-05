@@ -73,3 +73,16 @@ file-by-file change list.
 | `README.md` | Caddy/HTTPS-Abschnitt im Docker-Teil, „Public HTTPS URL without Docker“, neuer Windows-Abschnitt mit Schritttabelle und Schaltern |
 
 Nicht geändert: Rendering, Caption-/Emoji-Geometrie, Groq- und Buffer-Integration, `main.py`.
+
+### Fix: Setup-Fenster schloss sich sofort
+
+* Das Skript startet sich bei Doppelklick selbst in einem Kindprozess (`/__auto`); das Elternfenster
+  pausiert **immer**, auch wenn cmd mitten im Skript mit einem Syntaxfehler abbricht.
+* Ursachen behoben: PowerShell-Einzeiler mit `)` standen innerhalb von `if (...)`-Blöcken (cmd zählt
+  Klammern auch in Anführungszeichen → „was unexpected at this time“) und `call :info` kollidierte mit
+  `INFO.COM`. Alle Blöcke sind aufgelöst, Unterroutinen heißen `:note`, `:ok`, `:warn`, `:fail`.
+* `set /p`-Abfragen liegen nur noch in Unterroutinen; die Registry-PATH-Abfrage ist durch
+  `:fix_tool_paths` ersetzt (dort stehen `&` und Klammern, die cmd zerlegt).
+* PowerShell bekommt Werte über `$env:`-Variablen statt über die Kommandozeile (Sonderzeichen wie
+  `&` in Tokens brechen sonst die Zeile), und `exit 0` verhindert cmd-Fehler durch native stderr-Ausgaben.
+* Neuer Schalter `/Debug`; Tests decken Struktur, Labels, Klammerbalance und den Fensterschutz ab.
