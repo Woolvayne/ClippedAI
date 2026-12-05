@@ -149,6 +149,30 @@ fails, start it with `/Debug` to see every line.
 * Local-only Windows machines cannot serve Buffer media at all - Buffer fetches the MP4 from the
   public internet, so a tunnel or a forwarded domain is mandatory for real publishing.
 
+## Windows: deinstallieren (`uninstall-windows.bat`)
+
+`uninstall-windows.bat` doppelklicken, zum Bestaetigen `JA` eingeben. Es entfernt, was das Setup
+angelegt hat, und laesst alles andere in Ruhe:
+
+| Schritt | Wirkung |
+|---|---|
+| 1 | beendet `clippedai serve`, Caddy und den Cloudflare-Tunnel |
+| 2 | entfernt `ClippedAI`-Eintraege aus dem Benutzer-PATH |
+| 3 | sichert gerenderte Clips nach `%USERPROFILE%\ClippedAI-Ergebnisse-<Datum>` |
+| 4 | loescht `%LOCALAPPDATA%\ClippedAI`, `ClippedAI-repo`, `ClippedAI-assets` |
+| 5 | fragt, ob die Caddy-Zertifikate in `%APPDATA%\Caddy` geloescht werden (Standard: behalten) |
+| 6 | fragt, ob Python, Git, FFmpeg, Caddy und cloudflared per `winget` deinstalliert werden (Standard: behalten) |
+
+Schalter: `/S` (keine Rueckfragen), `/NoBackup` (Clips nicht sichern), `/Tools` (auch die per winget
+installierten Programme entfernen), `/PurgeCerts` (Zertifikate loeschen), `/Debug`.
+Das Fenster bleibt wie beim Setup immer offen, Protokoll: `%USERPROFILE%\clippedai-uninstall.log`.
+
+Liegt das Skript in einem Git-Checkout (z. B. dein geklonter Projektordner), wird nur `venv`, `.env`
+und `__pycache__` entfernt - die Quelldateien bleiben, damit `git status` sauber bleibt.
+
+Nicht automatisch entfernbar: Router-Weiterleitungen der Ports 80/443, der DNS-Record deiner Domain
+und die API-Schluessel bei Groq/Buffer - die waren in der `.env` und sollten neu erzeugt werden.
+
 ## Set your channel name (BRAND_NAME)
 
 Open `config.yaml` and replace the placeholder:

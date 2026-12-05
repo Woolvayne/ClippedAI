@@ -167,3 +167,73 @@ def test_no_unknown_call_labels_and_real_exit_paths():
     labels = {m.lower() for m in re.findall(r"(?m)^:([A-Za-z0-9_]+)\s*$", text)}
     for reserved in ("info", "pause", "call", "exit", "echo", "set", "copy", "path"):
         assert reserved not in labels, f"label :{reserved} collides with a cmd built-in"
+
+
+# ---------------------------------------------------------------------------
+# uninstall-windows.bat
+# ---------------------------------------------------------------------------
+UNINST = ROOT / "uninstall-windows.bat"
+
+
+def _uninstall_text() -> str:
+    return UNINST.read_text(encoding="utf-8")
+
+
+def test_uninstaller_is_ascii_and_balanced():
+    raw = UNINST.read_bytes()
+    raw.decode("ascii")
+    assert not raw.startswith(b"\xef\xbb\xbf")
+    depth = 0
+    for lineno, line in enumerate(raw.decode("ascii").splitlines(), 1):
+        stripped = line.strip()
+        if stripped.upper().startswith("REM") or stripped.startswith("::"):
+            continue
+        core = re.sub(r'"[^"]*"', "", stripped).replace("^(", "").replace("^)", "")
+        depth += core.count("(") - core.count(")")
+        assert depth >= 0, f"unbalanced ')' on line {lineno}"
+    assert depth == 0
+
+
+def test_uninstaller_labels_and_window_guard():
+    text = _uninstall_text()
+    labels = {m.lower() for m in re.findall(r"(?m)^:([A-Za-z0-9_]+)\s*$", text)}
+    gotos = {m.lower() for m in re.findall(r"(?i)\bgoto\s+:?([A-Za-z0-9_]+)", text)}
+    calls = {m.lower() for m in re.findall(r"(?i)\bcall\s+:([A-Za-z0-9_]+)", text)}
+    assert gotos <= labels and calls <= labels
+    head = text.split(":uninstall_main", 1)[0]
+    assert 'cmd /c ""%~f0" /__auto"' in head
+    tail = [line.strip() for line in head.rstrip().splitlines() if line.strip()]
+    assert tail[-2:] == ["pause", "exit /b"]
+
+
+def test_uninstaller_removes_everything_the_installer_created():
+    text = _uninstall_text()
+    for path_var in ("%LOCALAPPDATA%\\ClippedAI", "ClippedAI-assets", "ClippedAI-repo"):
+        assert path_var in text
+    for action in (
+        "Stop-Process",          # laufender Server
+        "taskkill /F /IM caddy.exe",
+        "taskkill /F /IM cloudflared.exe",
+        "[Environment]::SetEnvironmentVariable('Path'",
+        "rd /s /q",
+        "winget uninstall",
+    ):
+        assert action in text
+
+
+def test_uninstaller_is_careful_by_default():
+    text = _uninstall_text()
+    # Sicherheitsabfrage, Sicherung der Clips, keine Programmloeschung ohne /Tools
+    assert 'set /p "WIPE=' in text
+    assert "ClippedAI-Ergebnisse-" in text
+    assert "WITH_TOOLS=0" in text and "/Tools" in text
+    assert "/PurgeCerts" in text
+    # Git-Checkout wird nicht blind geloescht
+    assert "IS_CHECKOUT" in text and "remove_checkout_only" in text
+
+
+def test_uninstaller_documents_manual_cleanup():
+    text = _uninstall_text().lower()
+    assert "ports 80 und 443" in text
+    assert "dns" in text
+    assert "groq" in text and "buffer" in text  # Schluessel neu erzeugen

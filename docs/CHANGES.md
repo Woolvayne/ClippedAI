@@ -86,3 +86,11 @@ Nicht geändert: Rendering, Caption-/Emoji-Geometrie, Groq- und Buffer-Integrati
 * PowerShell bekommt Werte über `$env:`-Variablen statt über die Kommandozeile (Sonderzeichen wie
   `&` in Tokens brechen sonst die Zeile), und `exit 0` verhindert cmd-Fehler durch native stderr-Ausgaben.
 * Neuer Schalter `/Debug`; Tests decken Struktur, Labels, Klammerbalance und den Fensterschutz ab.
+
+### Neu: `uninstall-windows.bat`
+
+| Datei | Änderung |
+|-------|----------|
+| `uninstall-windows.bat` | **neu** – vollständige Deinstallation: Prozesse (Server/Caddy/cloudflared) beenden, PATH bereinigen, Clips sichern, `%LOCALAPPDATA%\ClippedAI*` löschen, optional Zertifikate und winget-Pakete; Sicherheitsabfrage „JA", Fensterschutz wie im Setup, Protokoll in `%USERPROFILE%\clippedai-uninstall.log` |
+| `tests/test_windows_installer.py` | +5 Tests für den Uninstaller (ASCII/Klammern, Labels/Fensterschutz, Pflichtschritte, vorsichtige Standardwerte, manuelle Restarbeiten) |
+| `README.md` | Abschnitt „Windows: deinstallieren" mit Schritttabelle und Schaltern |
