@@ -53,3 +53,23 @@ file-by-file change list.
 * `main.py` - the existing feature set (clipsai transcription, engagement scoring, pyannote resize,
   the old subtitle style, Groq "viral title", `safe_filename`) is untouched.
 * `fonts/`, `website/`, `.github/workflows/deploy-pages.yml`, `LICENSE`.
+
+## Update 2 - öffentliche HTTPS-URL (Caddy) + Windows-Installer
+
+| Datei | Änderung |
+|-------|----------|
+| `Caddyfile` | **neu** – Reverse Proxy vor `clippedai:8000`, automatisches HTTPS über `SITE_ADDRESS`/`ACME_EMAIL`, HTTP→HTTPS-Redirect, HSTS/nosniff, 24 h `Cache-Control` und `Accept-Ranges` auf `/media/*`, 2 GB Request-Limit, langes `read_timeout`/`write_timeout` für große Uploads im Web-UI |
+| `docker-compose.yml` | **überarbeitet** – zweiter Service `caddy` (Ports 80/443/443-udp, `caddy_data`/`caddy_config`-Volumes für Zertifikate), `clippedai` nur noch auf `127.0.0.1:8000` gebunden, Healthcheck über `/api/health` |
+| `clippedai/config.py` | `public_base_url_from_site()` – leitet `PUBLIC_BASE_URL=https://<SITE_ADDRESS>` ab, wenn die Variable fehlt (IP-Adressen und `:80` werden bewusst ignoriert) |
+| `clippedai/__main__.py` | `serve --tunnel {cloudflared,none}` – startet optional einen Cloudflare-Quick-Tunnel und gibt die öffentliche HTTPS-URL aus (Windows/ohne Domain) |
+| `install-windows.bat` | **neu** – vollständige Windows-Installation: winget (Git, Python 3.11, FFmpeg, Caddy, cloudflared), Fallback-Downloads, venv + `requirements-core.txt`, Noto-Color-Emoji + DejaVu, `.env`/`config.yaml`-Konfiguration, Selbsttest, Start-/Hilfsskripte |
+| `tools/make_windows_starters.py` | **neu** – schreibt `ClippedAI starten.bat`, `Clip aus Link.bat`, `Clip aus Datei.bat`, `Tests ausfuehren.bat`, `Befehle.bat` (ASCII + CRLF, kein cmd-Escaping im Installer) |
+| `requirements-core.txt` | **neu** – CPU-only Kernabhängigkeiten ohne Torch/clipsai; `Dockerfile` und Windows-Installer nutzen sie, `requirements.txt` inkludiert sie per `-r` |
+| `Dockerfile` | installiert `requirements-core.txt` direkt statt `requirements.txt` zu filtern; `curl` für den Healthcheck |
+| `.env.example` | neue Blöcke `SITE_ADDRESS`, `ACME_EMAIL`; `PUBLIC_BASE_URL` wird aus `SITE_ADDRESS` abgeleitet |
+| `.gitattributes` | **neu** – `*.bat` immer CRLF |
+| `tests/test_web_and_config.py` | +5 Tests: URL-Ableitung aus `SITE_ADDRESS`, Vorrang von `PUBLIC_BASE_URL`, Compose/Caddyfile-Wächter |
+| `tests/test_windows_installer.py` | **neu** – 10 Tests: ASCII/BOM, Labels, Klammer-Balance, Pflichtschritte, keine Secrets im Log, Generator-Skripte |
+| `README.md` | Caddy/HTTPS-Abschnitt im Docker-Teil, „Public HTTPS URL without Docker“, neuer Windows-Abschnitt mit Schritttabelle und Schaltern |
+
+Nicht geändert: Rendering, Caption-/Emoji-Geometrie, Groq- und Buffer-Integration, `main.py`.

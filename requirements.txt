@@ -1,21 +1,6 @@
 # --- New CPU-only clipping pipeline (clippedai/) ---------------------------
-pyyaml
-python-dotenv
-requests
-yt-dlp
-Pillow>=10.1
-cairosvg                   # SVG -> PNG for the default logo (needs libcairo2; Pillow fallback)
-fastapi
-uvicorn[standard]
-jinja2
-python-multipart
-google-api-python-client   # optional: YouTube direct upload
-google-auth
-google-auth-oauthlib
-
-# --- Tests ----------------------------------------------------------------
-pytest
-httpx
+# Core deps live in requirements-core.txt (used by Docker and the Windows installer).
+-r requirements-core.txt
 
 # --- Legacy pipeline (main.py, clipsai path) ------------------------------
 # Heavier dependencies: GPU is optional but pyannote needs ~2 GB of model downloads.

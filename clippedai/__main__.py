@@ -37,9 +37,15 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--run-id", default=None)
     run.add_argument("--emoji-mode", choices=("dictionary", "llm"), default=None)
 
-    serve = sub.add_parser("serve", help="start the FastAPI web page")
+    serve = sub.add_parser("serve", help="start the FastAPI web page (and optionally a local HTTPS tunnel)")
     serve.add_argument("--host", default="0.0.0.0")
     serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument(
+        "--tunnel",
+        choices=("cloudflared", "none"),
+        default="cloudflared",
+        help="public HTTPS tunnel for Buffer uploads (default: cloudflared quick tunnel)",
+    )
 
     self_test = sub.add_parser("selftest", help="render a 10 s test clip with all features")
     self_test.add_argument("--out-root", default=None)
@@ -48,6 +54,46 @@ def _parser() -> argparse.ArgumentParser:
     publish.add_argument("--out-dir", required=True, help="run directory containing clip folders")
     publish.add_argument("--no-dry-run", action="store_true")
     return parser
+
+
+def _start_cloudflared_tunnel(port: int, logger, overrides: dict):
+    """Start ``cloudflared tunnel --url http://127.0.0.1:<port>`` and print the public HTTPS URL.
+
+    Useful on Windows or on a VPS without a domain: the quick tunnel needs no account and gives a
+    ``https://*.trycloudflare.com`` URL that Buffer can fetch. Returns the process or ``None``.
+    """
+    import re
+    import shutil
+    import subprocess
+    import threading
+
+    binary = shutil.which("cloudflared")
+    if not binary:
+        logger.warning(
+            "cloudflared not found - continuing without a public tunnel. "
+            "Install it (https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) "
+            "or use Caddy with SITE_ADDRESS=<domain> for HTTPS."
+        )
+        return None
+    cmd = [binary, "tunnel", "--url", f"http://127.0.0.1:{port}", "--no-autoupdate"]
+    logger.info("Starting Cloudflare quick tunnel: %s", " ".join(cmd))
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    found = {"url": ""}
+
+    def pump() -> None:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            match = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
+            if match and not found["url"]:
+                found["url"] = match.group(0)
+                print(f"\n  PUBLIC HTTPS URL: {found['url']}")
+                print(f"  Clip media:       {found['url']}/media/<file>.mp4")
+                if overrides.get("PUBLIC_BASE_URL") in (None, ""):
+                    logger.info("Set PUBLIC_BASE_URL=%s for Buffer publishing", found["url"])
+                print()
+                logger.info("Public HTTPS URL: %s (set PUBLIC_BASE_URL=%s)", found["url"], found["url"])
+    threading.Thread(target=pump, daemon=True).start()
+    return proc
 
 
 def _apply_overrides(args) -> dict:
@@ -69,7 +115,14 @@ def main(argv=None) -> int:
         if command == "serve":
             import uvicorn
 
-            uvicorn.run("clippedai.web:app", host=args.host, port=args.port, log_level="info")
+            tunnel = None
+            if args.tunnel == "cloudflared":
+                tunnel = _start_cloudflared_tunnel(args.port, logger, overrides)
+            try:
+                uvicorn.run("clippedai.web:app", host=args.host, port=args.port, log_level="info")
+            finally:
+                if tunnel:
+                    tunnel.terminate()
             return 0
 
         cfg = load_config(

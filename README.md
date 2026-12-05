@@ -36,14 +36,43 @@ and [`docs/CHANGES.md`](docs/CHANGES.md).
 
 ```bash
 git clone <your-fork> clippedai && cd clippedai
-cp .env.example .env          # then edit: GROQ_API_KEY, Buffer token, channel ids
-$EDITOR config.yaml           # BRAND_NAME, SCHEDULE_TIMES, DRY_RUN, …
-docker compose up -d --build  # web UI on http://<vps>:8000
+
+# 1) DNS: point an A/AAAA record (e.g. clips.example.com) at this server's public IP.
+
+# 2) secrets + public URL
+cp .env.example .env
+$EDITOR .env            # GROQ_API_KEY, BUFFER_ACCESS_TOKEN, BUFFER_CHANNEL_IDS
+                        # SITE_ADDRESS=clips.example.com   ACME_EMAIL=du@example.com
+
+# 3) branding + schedule
+$EDITOR config.yaml     # BRAND_NAME: "Mein Kanal", SCHEDULE_TIMES, DRY_RUN …
+
+# 4) bring up ClippedAI + Caddy (automatic HTTPS)
+docker compose up -d --build
 ```
 
+The stack is **ClippedAI + Caddy**:
+
+```
+Browser / Buffer ──443/80──► caddy (Let's Encrypt cert, http→https redirect) ──► clippedai:8000
+```
+
+* `SITE_ADDRESS=clips.example.com` → `https://clips.example.com` with an automatic, auto-renewed
+  certificate. Caddy needs ports **80 and 443** open (`ufw allow 80,443/tcp`) and the DNS record
+  in place *before* the first start.
+* `SITE_ADDRESS=:80` → plain HTTP only (servers without a domain; no certificate).
+* `SITE_ADDRESS=localhost` → local HTTPS with Caddy's internal CA (development).
+* Certificates live in the `caddy_data` volume - do not delete it, or Caddy re-requests certs
+  (Let's Encrypt rate limit).
+* `PUBLIC_BASE_URL` is derived automatically from `SITE_ADDRESS` (`https://<SITE_ADDRESS>`), so
+  Buffer gets `https://clips.example.com/media/<clip>.mp4`. Set `PUBLIC_BASE_URL` explicitly if the
+  media is served from a CDN/bucket instead.
+* The app itself only binds `127.0.0.1:8000` in compose - nothing bypasses TLS.
+* `docker compose logs -f caddy` shows certificate issuance; `/media/*` responses get a 24 h
+  `Cache-Control` header so Buffer's fetches stay cheap.
+
 Requirements: x86_64/arm64 Linux, **no GPU**, 2 vCPU / 2 GB RAM is enough for 1080x1920 renders
-(ffmpeg is the only heavy part). Ports: 8000 for the web UI. Put nginx/Caddy in front if you want TLS -
-Buffer needs **HTTPS** URLs for the media files.
+(ffmpeg is the only heavy part).
 
 Without Docker (Ubuntu/Debian):
 
@@ -53,7 +82,68 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt          # clipsai/torch are only needed for main.py
 cp .env.example .env && $EDITOR .env
 python -m clippedai selftest             # renders a 10 s clip with every feature, no API key needed
+python -m clippedai serve --port 8000    # local UI + public Cloudflare tunnel (see below)
 ```
+
+### Public HTTPS URL without Docker (or on Windows)
+
+Buffer only accepts public HTTPS media URLs. Two options:
+
+```bash
+# A) Caddy directly on the host (same Caddyfile works without Docker)
+caddy run --config Caddyfile --adapter caddyfile   # needs SITE_ADDRESS + ACME_EMAIL in the env
+
+# B) Cloudflare quick tunnel - no account, no DNS, works on Windows too
+python -m clippedai serve --port 8000              # prints https://<random>.trycloudflare.com
+python -m clippedai serve --port 8000 --tunnel none   # without tunnel
+```
+
+The tunnel URL changes on every start, so set `PUBLIC_BASE_URL` to it (or run the app through Caddy
+with your own domain for a stable URL).
+
+## Windows: one-file setup (`install-windows.bat`)
+
+From a fresh Windows 10/11 machine to a running instance with a public HTTPS URL:
+
+1. `install-windows.bat` doppelklicken (or `install-windows.bat /S` for unattended).
+2. Answer the prompts: domain (optional), Groq key, Buffer token, brand name.
+
+What the script does, in order:
+
+| # | Step | How |
+|---|------|-----|
+| 1 | Preflight | Windows 10/11, admin rights, `winget` detection |
+| 2 | Project files | `git clone https://github.com/Woolvayne/ClippedAI.git` into `%LOCALAPPDATA%\ClippedAI` (or use the folder it sits in) |
+| 3 | Python 3.11 | `winget install Python.Python.3.11` (user scope) |
+| 4 | FFmpeg + ffprobe | `winget install Gyan.FFmpeg`, fallback: essentials ZIP from gyan.dev into `%LOCALAPPDATA%\ClippedAI\tools` |
+| 5 | Python packages | `.venv` + `requirements-core.txt` (CPU only - **no Torch**, no GPU) |
+| 6 | Fonts | Noto Color Emoji (~11 MB) + DejaVu Sans Bold fallback |
+| 7 | Caddy | `winget install CaddyServer.Caddy`, writes `SITE_ADDRESS`/`ACME_EMAIL` to `.env` |
+| 8 | Cloudflare Tunnel | `winget install Cloudflare.cloudflared` - HTTPS URL without a domain |
+| 9 | Config | `.env` from `.env.example`, `BRAND_NAME` in `config.yaml`, folders |
+| 10 | Self-test | `python -m clippedai selftest` → 1080x1920 / 10 s clip |
+
+Then the script writes five helper scripts into the same folder:
+
+* `ClippedAI starten.bat` - starts Caddy (if configured) and the web UI, opens the browser
+* `Clip aus Link.bat` - YouTube URL → clips (`DRY_RUN` still on by default)
+* `Clip aus Datei.bat` - local video → clips
+* `Tests ausfuehren.bat` - full test suite
+* `Befehle.bat` - `clippedai --help`
+
+Command line switches: `/S` (silent), `/NoCaddy`, `/NoTunnel`, `/Domain=clips.example.com`,
+`/Mail=du@example.com`. Everything is logged to `%LOCALAPPDATA%\ClippedAI\logs\install.log`
+(secrets are never written to that log).
+
+**Public HTTPS on Windows** needs one of these:
+
+* **Own domain**: A/AAAA record → your public IP, ports 80+443 forwarded in the router, then
+  Caddy obtains a Let's Encrypt certificate for `https://<domain>` and `PUBLIC_BASE_URL` is set
+  automatically. The Caddy process keeps running in its own console window.
+* **No domain**: choose the Cloudflare Tunnel; it prints a `https://<random>.trycloudflare.com`
+  URL. That URL changes on every start, so set `PUBLIC_BASE_URL` to it before publishing.
+* Local-only Windows machines cannot serve Buffer media at all - Buffer fetches the MP4 from the
+  public internet, so a tunnel or a forwarded domain is mandatory for real publishing.
 
 ## Set your channel name (BRAND_NAME)
 

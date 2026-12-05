@@ -295,7 +295,33 @@ def env_runtime_overrides() -> Dict[str, Any]:
         out["GROQ_BASE_URL"] = os.environ["GROQ_BASE_URL"]
     if os.environ.get("BUFFER_API_URL"):
         out["BUFFER_API_URL"] = os.environ["BUFFER_API_URL"]
+    if not os.environ.get("PUBLIC_BASE_URL"):
+        # docker compose: the Caddy front door is the public URL, so derive it
+        derived = public_base_url_from_site(os.environ.get("SITE_ADDRESS", ""))
+        if derived:
+            out["PUBLIC_BASE_URL"] = derived
     return out
+
+
+def public_base_url_from_site(site_address: str) -> str:
+    """``clips.example.com`` -> ``https://clips.example.com``; ``:80``/``localhost`` -> ``""``.
+
+    ``SITE_ADDRESS`` is what Caddy listens on. A bare host name means "Caddy does TLS for me",
+    so the public base URL is https. Port-only/IP-less values cannot serve public HTTPS media
+    and are therefore ignored (Buffer needs an HTTPS URL).
+    """
+    site = (site_address or "").strip()
+    if not site or site.startswith(":"):
+        return ""
+    if "://" in site:
+        return site.rstrip("/") if site.startswith("https://") else ""
+    host = site.split(",")[0].strip()
+    host = host.split("/")[0]
+    if host in ("localhost", "127.0.0.1", "0.0.0.0"):
+        return ""
+    if re.fullmatch(r"[0-9.]+|[0-9a-fA-F:]+:[0-9a-fA-F:]*", host):
+        return ""  # IP literals get no public certificate -> use a domain
+    return f"https://{host}"
 
 
 def load_secrets(env_file: Optional[Path] = None, use_os_environ: bool = True) -> Secrets:

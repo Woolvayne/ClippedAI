@@ -1,0 +1,64 @@
+# Caddy reverse proxy for ClippedAI - automatic HTTPS (Let's Encrypt / ZeroSSL).
+#
+# SITE_ADDRESS (from .env) controls the behaviour:
+#   SITE_ADDRESS=clips.example.com   -> public HTTPS on 443, HTTP/80 redirects, cert auto-renewed
+#   SITE_ADDRESS=:80                 -> plain HTTP on port 80 only (IP-only servers, no DNS)
+#   SITE_ADDRESS=localhost           -> local HTTPS with Caddy's internal CA (dev only)
+#
+# Start it with:  docker compose up -d --build
+#
+#   ┌────────────┐   443/80   ┌────────────────────────┐   8000   ┌──────────────────────┐
+#   │  Browser   │ ─────────► │ caddy (TLS, reverse)   │ ───────► │ clippedai (FastAPI)  │
+#   │  Buffer    │            │ /media/*  long cache   │          │ /  /api/*  /media/*  │
+#   └────────────┘            └────────────────────────┘          └──────────────────────┘
+
+{
+	# Where certificates and the internal CA live (mounted volume "caddy_data").
+	# Keep this inside the container; the volume makes it persistent.
+	email {$ACME_EMAIL}
+
+	# Container-friendly defaults: no admin API on a public interface, JSON logs to stdout.
+	admin off
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# Security headers (media stays reachable without login, as Buffer requires)
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Rendered clips: Buffer fetches these URLs at publish time, so allow fast, cached delivery.
+	# Caddy proxies to FastAPI, which resolves output/*/<file>.mp4.
+	@media path /media/*
+	header @media Cache-Control "public, max-age=86400"
+	header @media Accept-Ranges "bytes"
+
+	# Uploads through the web form can be large (long videos). 2 GB is plenty for a Shorts source.
+	request_body {
+		max_size 2GB
+	}
+
+	# ffmpeg renders can take minutes: no aggressive timeouts on the API/UI routes.
+	reverse_proxy clippedai:8000 {
+		# stream large MP4 responses instead of buffering them in memory
+		flush_interval -1
+		transport http {
+			read_timeout 10m
+			write_timeout 10m
+		}
+	}
+
+	log {
+		output stdout
+		format console
+		level INFO
+	}
+}

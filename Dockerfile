@@ -30,12 +30,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-# Python dependencies (install the light set first so the layer caches well)
-COPY requirements.txt ./
-RUN pip install --upgrade pip && \
-    grep -viE "^(clipsai|whisperx|python-magic|customtkinter|protobuf|scipy|numpy)" requirements.txt \
-        > /tmp/requirements-core.txt && \
-    pip install -r /tmp/requirements-core.txt
+# Python dependencies (CPU-only core set; the legacy torch stack stays in requirements.txt)
+COPY requirements-core.txt requirements.txt ./
+RUN pip install --upgrade pip && pip install -r requirements-core.txt
 
 COPY . .
 

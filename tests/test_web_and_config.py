@@ -228,3 +228,56 @@ def test_web_upload_starts_a_job(monkeypatch, tmp_path):
     assert job["dry_run"] is True
     assert Path(seen["source"]).exists()
     assert Path(seen["source"]).parent == tmp_path / "input"
+
+
+# ---------------------------------------------------------------------------
+# Caddy / public HTTPS URL
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "site,expected",
+    [
+        ("clips.example.com", "https://clips.example.com"),
+        ("clips.example.com,www.clips.example.com", "https://clips.example.com"),
+        (":80", ""),
+        (":443", ""),
+        ("localhost", ""),
+        ("127.0.0.1", ""),
+        ("1.2.3.4", ""),
+        ("", ""),
+        ("https://clips.example.com/", "https://clips.example.com"),
+    ],
+)
+def test_public_base_url_is_derived_from_site_address(site, expected):
+    from clippedai.config import public_base_url_from_site
+
+    assert public_base_url_from_site(site) == expected
+
+
+def test_site_address_used_when_public_base_url_missing(monkeypatch):
+    from clippedai.config import load_config
+
+    monkeypatch.delenv("PUBLIC_BASE_URL", raising=False)
+    monkeypatch.setenv("SITE_ADDRESS", "shorts.example.org")
+    assert load_config(allow_placeholder=True).public_base_url == "https://shorts.example.org"
+
+
+def test_explicit_public_base_url_wins(monkeypatch):
+    from clippedai.config import load_config
+
+    monkeypatch.setenv("SITE_ADDRESS", "shorts.example.org")
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://cdn.example.net")
+    assert load_config(allow_placeholder=True).public_base_url == "https://cdn.example.net"
+
+
+def test_compose_has_caddy_https_front_door():
+    """Guard rail: the compose stack must publish 80/443 via Caddy and keep certs on a volume."""
+    root = Path(__file__).resolve().parent.parent
+    compose = (root / "docker-compose.yml").read_text(encoding="utf-8")
+    assert "caddy:2-alpine" in compose
+    assert '"443:443"' in compose and '"80:80"' in compose
+    assert "./Caddyfile:/etc/caddy/Caddyfile" in compose
+    assert "caddy_data:/data" in compose
+    assert "SITE_ADDRESS" in compose
+    caddyfile = (root / "Caddyfile").read_text(encoding="utf-8")
+    assert "reverse_proxy clippedai:8000" in caddyfile
+    assert "{$SITE_ADDRESS}" in caddyfile

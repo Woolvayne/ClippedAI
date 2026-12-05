@@ -1,0 +1,4 @@
+# Windows scripts must keep CRLF endings and stay 7-bit ASCII, otherwise cmd.exe
+# chokes on umlauts and on the block syntax inside install-windows.bat.
+*.bat text eol=crlf
+*.cmd text eol=crlf

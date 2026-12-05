@@ -1,11 +1,14 @@
-# CPU-only VPS deployment: web UI on :8000, clips served publicly under /media/<file>.mp4
+# CPU-only VPS deployment: Caddy terminates TLS on 80/443, ClippedAI runs behind it on :8000.
 #
-#   cp .env.example .env && $EDITOR .env      # GROQ_API_KEY, Buffer token + channel ids
-#   $EDITOR config.yaml                        # BRAND_NAME, SCHEDULE_TIMES, DRY_RUN …
-#   docker compose up -d --build
+#   1) DNS: point an A/AAAA record (e.g. clips.example.com) at this server's public IP.
+#   2) cp .env.example .env   ->  SITE_ADDRESS=clips.example.com, ACME_EMAIL=you@example.com,
+#                                 PUBLIC_BASE_URL=https://clips.example.com, GROQ_API_KEY=…
+#   3) $EDITOR config.yaml    ->  BRAND_NAME: "Mein Kanal"
+#   4) docker compose up -d --build
+#   5) https://clips.example.com          <- UI (certificate issued automatically)
+#      https://clips.example.com/media/<clip>.mp4   <- what Buffer fetches
 #
-# Put a reverse proxy (Caddy/nginx/Traefik) with TLS in front and set
-# PUBLIC_BASE_URL=https://clips.example.com in .env so Buffer can fetch the MP4s.
+# IP-only server without a domain? Set SITE_ADDRESS=:80 and open http://<ip>/ instead.
 services:
   clippedai:
     build: .
@@ -16,7 +19,8 @@ services:
     environment:
       TZ: ${TZ:-Europe/Berlin}
     ports:
-      - "8000:8000"
+      # only reachable through Caddy and via an SSH tunnel for debugging
+      - "127.0.0.1:8000:8000"
     volumes:
       # rendered clips + posts.json survive container restarts
       - ./output:/app/output
@@ -29,3 +33,38 @@ services:
     shm_size: "256m"
     # ffmpeg is CPU bound; keep it polite on small VPS boxes
     cpus: 2.0
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      clippedai:
+        condition: service_started
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    environment:
+      # public hostname, e.g. clips.example.com (":" prefix = no TLS, ":80" for IP-only)
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data      # certificates + account key - MUST persist
+      - caddy_config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  caddy_data:
+  caddy_config:

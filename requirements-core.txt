@@ -1,0 +1,18 @@
+# CPU-only core dependencies for the clippedai pipeline.
+# Used by Dockerfile, install-windows.bat and the VPS setup - NO torch, NO clipsai.
+# The legacy main.py stack stays in requirements.txt.
+pyyaml
+python-dotenv
+requests
+yt-dlp
+Pillow>=10.1
+cairosvg
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+google-api-python-client
+google-auth
+google-auth-oauthlib
+pytest
+httpx
