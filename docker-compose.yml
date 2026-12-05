@@ -1,0 +1,31 @@
+# CPU-only VPS deployment: web UI on :8000, clips served publicly under /media/<file>.mp4
+#
+#   cp .env.example .env && $EDITOR .env      # GROQ_API_KEY, Buffer token + channel ids
+#   $EDITOR config.yaml                        # BRAND_NAME, SCHEDULE_TIMES, DRY_RUN …
+#   docker compose up -d --build
+#
+# Put a reverse proxy (Caddy/nginx/Traefik) with TLS in front and set
+# PUBLIC_BASE_URL=https://clips.example.com in .env so Buffer can fetch the MP4s.
+services:
+  clippedai:
+    build: .
+    image: clippedai:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+    ports:
+      - "8000:8000"
+    volumes:
+      # rendered clips + posts.json survive container restarts
+      - ./output:/app/output
+      - ./input:/app/input
+      - ./work:/app/work
+      - ./assets/emoji:/app/assets/emoji
+      # live-editable settings
+      - ./config.yaml:/app/config.yaml:ro
+      - ./fonts:/app/fonts:ro
+    shm_size: "256m"
+    # ffmpeg is CPU bound; keep it polite on small VPS boxes
+    cpus: 2.0

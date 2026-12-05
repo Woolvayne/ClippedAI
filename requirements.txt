@@ -1,8 +1,28 @@
+# --- New CPU-only clipping pipeline (clippedai/) ---------------------------
+pyyaml
+python-dotenv
+requests
+yt-dlp
+Pillow>=10.1
+cairosvg                   # SVG -> PNG for the default logo (needs libcairo2; Pillow fallback)
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+google-api-python-client   # optional: YouTube direct upload
+google-auth
+google-auth-oauthlib
+
+# --- Tests ----------------------------------------------------------------
+pytest
+httpx
+
+# --- Legacy pipeline (main.py, clipsai path) ------------------------------
+# Heavier dependencies: GPU is optional but pyannote needs ~2 GB of model downloads.
 clipsai
 whisperx@git+https://github.com/m-bain/whisperx.git
 python-magic
 protobuf>=4.25.3,<5
-python-dotenv
 customtkinter
 scipy>=1.10.0
 numpy>=1.24.0

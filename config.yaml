@@ -1,0 +1,45 @@
+# ClippedAI configuration (non-secret settings).
+# Secrets live in .env: GROQ_API_KEY, BUFFER_ACCESS_TOKEN, BUFFER_CHANNEL_IDS, YouTube OAuth.
+
+# --- Branding ---------------------------------------------------------------
+# Replace the placeholder with your channel name. While it is unchanged the pipeline
+# stops and asks you to set it (CLI: --brand-name, Web: the setup hint on the page).
+BRAND_NAME: "[DEIN KANALNAME]"
+BRAND_LOGO_PATH: assets/logo.png
+BRAND_ENABLED: true
+BRAND_LOGO_WIDTH: 90         # logo edge length in px (square)
+BRAND_MARGIN_X: 40           # distance from the left frame edge
+BRAND_MARGIN_Y: 120          # distance from the top frame edge
+
+# --- Captions ---------------------------------------------------------------
+CAPTION_Y_RATIO: 0.58        # 0.0 = top of frame, 1.0 = bottom (block centre)
+CAPTION_MARGIN_X: 40
+CAPTION_MAX_LINES: 2
+CAPTION_FONT: "Montserrat Bold"   # falls back to Montserrat Extra Bold, then DejaVu Sans Bold
+CAPTION_TEXT_COLOR: "#FFFFFF"
+CAPTION_OUTLINE_COLOR: "#000000"
+CAPTION_HIGHLIGHT_COLOR: "#FFD400"
+
+# --- Transcription / LLM ----------------------------------------------------
+WHISPER_MODEL: whisper-large-v3-turbo   # Groq API (file size limits: 25 MB free / 100 MB dev)
+GROQ_CHAT_MODEL: llama-3.3-70b-versatile # verify with GET https://api.groq.com/openai/v1/models
+EMOJI_MODE: dictionary                  # dictionary | llm
+EMOJI_MIN_INTERVAL_SEC: 2
+LANGUAGE: de
+
+# --- Clip selection --------------------------------------------------------
+MAX_CLIPS_PER_VIDEO: 5
+CLIP_MIN_SEC: 20
+CLIP_MAX_SEC: 60
+
+# --- Publishing ------------------------------------------------------------
+SCHEDULE_TIMES: ["10:00", "18:00"]      # local time of the VPS, converted to UTC for Buffer
+DRY_RUN: true                           # true = only write posts.json, publish nothing
+PUBLISH_BACKEND: buffer                 # buffer | youtube
+YOUTUBE_DIRECT_UPLOAD: false
+
+# --- Render ----------------------------------------------------------------
+RENDER_WIDTH: 1080
+RENDER_HEIGHT: 1920
+RENDER_CRF: 23
+RENDER_PRESET: veryfast

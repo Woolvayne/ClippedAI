@@ -1,13 +1,29 @@
-# Environment variables
+# Environment variables / secrets
 .env
+.env.*
+!.env.example
+*.pem
+
+# YouTube OAuth token files
+youtube-token.json
+client_secret*.json
 
 # Input directory - ignore all content except placeholder
 input/*
 !input/.gitkeep
 
-# Output directory - ignore all content except placeholder  
+# Output directory (rendered clips, posts.json, metadata) - ignore all content
 output/*
 !output/.gitkeep
+
+# Working directory (downloads, extracted audio, transcripts)
+work/
+tmp/
+
+# Emoji PNG cache (rebuilt on demand from assets/NotoColorEmoji.ttf)
+assets/emoji/
+# Generated default logo (rebuilt from assets/logo.svg)
+assets/logo.png
 
 # FFmpeg log
 ffmpeg.log
@@ -15,8 +31,8 @@ ffmpeg.log
 # Virtual environment
 env/
 venv/
-.env/
 .venv/
+.env/
 
 # Python
 *.pyc
@@ -27,6 +43,7 @@ __pycache__/
 *.so
 .pytest_cache/
 .coverage
+htmlcov/
 
 # IDE
 .vscode/

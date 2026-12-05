@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClippedAI - ein Link rein, geplante Shorts raus</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 20% 0%, #1f2937 0%, #0b1120 55%, #05070d 100%);
+      color: #e5e7eb; font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    main { width: min(680px, 92vw); padding: 32px 0 48px; }
+    h1 { font-size: 1.85rem; margin: 0 0 .35rem; letter-spacing: -0.02em; }
+    h1 span { color: #ffd400; }
+    p.lead { color: #9ca3af; margin: 0 0 1.6rem; }
+    .card {
+      background: rgba(15, 23, 42, .82); border: 1px solid rgba(148, 163, 184, .22);
+      border-radius: 16px; padding: 22px; box-shadow: 0 22px 60px rgba(0, 0, 0, .45);
+    }
+    label { display: block; font-size: .85rem; text-transform: uppercase; letter-spacing: .08em;
+            color: #9ca3af; margin-bottom: .45rem; }
+    input[type=url], input[type=file] {
+      width: 100%; padding: 14px 16px; border-radius: 10px; border: 1px solid #334155;
+      background: #0b1220; color: #f8fafc; font-size: 1rem;
+    }
+    input[type=url]:focus { outline: 2px solid #ffd400; border-color: #ffd400; }
+    .row { display: flex; gap: 12px; margin-top: 14px; }
+    button {
+      flex: 1; padding: 14px 18px; border: 0; border-radius: 10px; cursor: pointer;
+      font-weight: 700; font-size: 1rem; background: #ffd400; color: #0b1120;
+    }
+    button:disabled { opacity: .5; cursor: progress; }
+    button.secondary { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .pill { font-size: .78rem; padding: 4px 10px; border-radius: 999px;
+            background: #111c2e; border: 1px solid #24324a; color: #9fb0c9; }
+    .pill.warn { border-color: #7c2d12; color: #fdba74; background: #1d1207; }
+    #status { margin-top: 18px; font-size: .95rem; min-height: 1.4em; }
+    #status.error { color: #fca5a5; }
+    #status.ok { color: #86efac; }
+    #log { margin-top: 10px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+           color: #94a3b8; max-height: 220px; overflow: auto; white-space: pre-wrap; }
+    #clips { margin-top: 16px; display: grid; gap: 8px; }
+    #clips a { color: #ffd400; text-decoration: none; }
+    ul.links { margin: 18px 0 0; padding-left: 18px; color: #8fa2bb; font-size: .82rem; }
+    code { color: #cbd5e1; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Ein Link rein. <span>Geplante Shorts</span> raus.</h1>
+  <p class="lead">YouTube-URL einfügen oder eine Videodatei hochladen. ClippedAI schneidet vertikale
+    1080&times;1920-Clips mit Emoji-Captions, Branding und deutschen Post-Texten.</p>
+
+  {% if brand_placeholder %}
+  <div class="card" style="border-color:#92400e; margin-bottom:16px;">
+    <strong style="color:#fdba74;">BRAND_NAME ist noch der Platzhalter.</strong>
+    <p style="color:#cbd5e1; margin:.5rem 0 0;">
+      Trage deinen Kanalnamen in <code>config.yaml</code> ein
+      (<code>BRAND_NAME: "Mein Kanal"</code>) und lade die Seite neu.
+      Ohne Kanalnamen startet kein Job (kein Wasserzeichen mit Platzhalter).
+    </p>
+  </div>
+  {% endif %}
+
+  <form class="card" id="link-form">
+    <label for="source">YouTube-URL</label>
+    <input id="source" name="source" type="url" required
+           placeholder="https://www.youtube.com/watch?v=…">
+    <div class="row">
+      <button type="submit" id="submit-link" {% if brand_placeholder %}disabled{% endif %}>
+        Clips erzeugen
+      </button>
+    </div>
+
+    <label for="file" style="margin-top:22px;">… oder Datei hochladen (wenn YouTube den Server blockt)</label>
+    <input id="file" name="file" type="file" accept="video/mp4,video/quicktime,video/x-matroska,video/webm">
+    <div class="row">
+      <button type="button" class="secondary" id="submit-file" {% if brand_placeholder %}disabled{% endif %}>
+        Datei hochladen und starten
+      </button>
+    </div>
+
+    <div class="meta">
+      <span class="pill">Kanal: {{ brand_name }}</span>
+      <span class="pill">DRY_RUN: {{ 'an' if dry_run else 'AUS (es wird veröffentlicht!)' }}</span>
+      <span class="pill">Slots: {{ schedule }}</span>
+      <span class="pill">max. {{ max_clips }} Clips</span>
+    </div>
+    <div id="status"></div>
+    <div id="log"></div>
+    <div id="clips"></div>
+  </form>
+
+  <ul class="links">
+    <li><code>python -m clippedai run --url &lt;link&gt;</code> für die Kommandozeile</li>
+    <li><code>posts.json</code> landet im Run-Ordner unter <code>output/</code></li>
+    <li>Status-API: <a href="/api/config" style="color:#8fa2bb">/api/config</a></li>
+  </ul>
+</main>
+<script>
+  const statusEl = document.getElementById('status');
+  const logEl = document.getElementById('log');
+  const clipsEl = document.getElementById('clips');
+  const buttons = [document.getElementById('submit-link'), document.getElementById('submit-file')];
+
+  function setBusy(busy) { buttons.forEach(b => b.disabled = busy); }
+  function say(text, kind) { statusEl.textContent = text; statusEl.className = kind || ''; }
+  function append(text) { logEl.textContent += text + "\n"; logEl.scrollTop = logEl.scrollHeight; }
+
+  async function poll(jobId) {
+    let last = '';
+    while (true) {
+      const res = await fetch(`/api/jobs/${jobId}`);
+      const job = await res.json();
+      const stage = `${job.state} / ${job.stage}`;
+      if (stage !== last) { append(stage); last = stage; }
+      if (job.state === 'done') {
+        say('Fertig. Ergebnis liegt in ' + job.out_dir + (job.dry_run ? ' (DRY_RUN: nur posts.json)' : ''), 'ok');
+        clipsEl.innerHTML = '';
+        (job.result && job.result.clips || []).forEach(clip => {
+          const row = document.createElement('div');
+          row.innerHTML = clip.video
+            ? `<a href="/media/${encodeURIComponent(clip.video.split('/').pop())}" target="_blank">${clip.title}</a>`
+            : `${clip.title} – Fehler: ${clip.error || 'unbekannt'}`;
+          clipsEl.appendChild(row);
+        });
+        setBusy(false);
+        return;
+      }
+      if (job.state === 'error') {
+        say('Fehler: ' + job.error, 'error');
+        setBusy(false);
+        return;
+      }
+      await new Promise(r => setTimeout(r, 2500));
+    }
+  }
+
+  document.getElementById('link-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const source = document.getElementById('source').value.trim();
+    if (!source) return;
+    setBusy(true); logEl.textContent = ''; clipsEl.innerHTML = '';
+    say('Job gestartet …');
+    const body = new URLSearchParams({ source });
+    const res = await fetch('/api/jobs', { method: 'POST', body });
+    const data = await res.json();
+    if (!res.ok) { say('Fehler: ' + (data.detail || res.statusText), 'error'); setBusy(false); return; }
+    poll(data.job_id);
+  });
+
+  document.getElementById('submit-file').addEventListener('click', async () => {
+    const input = document.getElementById('file');
+    if (!input.files.length) { say('Bitte zuerst eine Datei auswählen.', 'error'); return; }
+    setBusy(true); logEl.textContent = ''; clipsEl.innerHTML = '';
+    say('Upload läuft …');
+    const form = new FormData();
+    form.append('file', input.files[0]);
+    const res = await fetch('/api/upload', { method: 'POST', body: form });
+    const data = await res.json();
+    if (!res.ok) { say('Fehler: ' + (data.detail || res.statusText), 'error'); setBusy(false); return; }
+    poll(data.job_id);
+  });
+</script>
+</body>
+</html>

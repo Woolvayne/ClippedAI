@@ -1,0 +1,113 @@
+{
+  "_comment": "Keyword -> emoji dictionary for Emoji-Drop captions. German and English keywords, ~200 entries. Matching is case-insensitive and umlaut tolerant.",
+  "keywords": {
+    "geld": "💰", "money": "💰", "cash": "💰", "euro": "💶", "dollar": "💵", "reichtum": "🤑",
+    "reich": "🤑", "rich": "🤑", "million": "🤑", "millionen": "🤑", "verdienen": "💰",
+    "verdient": "💰", "income": "💰", "gehalt": "💸", "salary": "💸", "ausgaben": "💸",
+    "sparen": "🏦", "bank": "🏦", "investieren": "📈", "investment": "📈", "aktie": "📈",
+    "aktien": "📈", "stock": "📈", "stocks": "📈", "bitcoin": "🪙", "krypto": "🪙",
+    "crypto": "🪙", "gewinn": "📈", "profit": "📈", "verlust": "📉", "loss": "📉",
+    "steuern": "🧾", "taxes": "🧾", "rechnung": "🧾", "kostenlos": "🆓", "free": "🆓",
+    "teuer": "💸", "expensive": "💸", "billig": "🪙", "cheap": "🪙", "preis": "🏷️",
+
+    "arbeit": "💼", "work": "💼", "job": "💼", "buero": "🏢", "office": "🏢", "chef": "👔",
+    "boss": "👔", "firma": "🏢", "company": "🏢", "gruenden": "🚀", "startup": "🚀",
+    "business": "🚀", "selbststaendig": "💼", "freelance": "💼", "meeting": "📅",
+    "deadline": "⏰", "karriere": "📈", "career": "📈", "kunde": "🤝", "kunden": "🤝",
+    "client": "🤝", "vertrag": "📝", "contract": "📝", "bewerbung": "📄",
+
+    "ki": "🤖", "ai": "🤖", "robot": "🤖", "roboter": "🤖", "computer": "💻", "laptop": "💻",
+    "code": "💻", "coding": "💻", "programmieren": "💻", "software": "💻", "app": "📱",
+    "handy": "📱", "phone": "📱", "internet": "🌐", "website": "🌐", "chatgpt": "🤖",
+    "algorithmus": "🧮", "daten": "📊", "data": "📊", "technik": "⚙️", "technology": "⚙️",
+    "future": "🔮", "zukunft": "🔮", "erfindung": "💡", "invention": "💡", "idee": "💡",
+    "idea": "💡", "passwort": "🔐", "password": "🔐", "sicherheit": "🔐", "hacker": "💻",
+
+    "liebe": "❤️", "love": "❤️", "herz": "❤️", "heart": "❤️", "freund": "🧑‍🤝‍🧑",
+    "freunde": "🧑‍🤝‍🧑", "friends": "🧑‍🤝‍🧑", "familie": "👨‍👩‍👧", "family": "👨‍👩‍👧",
+    "mutter": "👩", "vater": "👨", "kind": "🧒", "kinder": "🧒", "kids": "🧒",
+    "baby": "👶", "hochzeit": "💍", "wedding": "💍", "kuss": "😘", "kiss": "😘",
+    "traurig": "😢", "sad": "😢", "weinen": "😭", "cry": "😭", "wut": "😡", "angry": "😡",
+    "angst": "😨", "fear": "😨", "lachen": "😂", "laugh": "😂", "witz": "😂", "funny": "😂",
+    "lustig": "😆", "glueck": "🥰", "happy": "😄", "lucky": "🍀", "gluecklich": "😄",
+    "schock": "😱", "shock": "😱", "ueberraschung": "😲", "surprise": "😲", "wow": "🤯",
+    "mindblown": "🤯", "verrueckt": "🤪", "crazy": "🤪", "peinlich": "😳", "cringe": "😬",
+
+    "zeit": "⏰", "time": "⏰", "uhr": "🕐", "jahr": "📅", "year": "📅", "tag": "📅",
+    "today": "📅", "heute": "📅", "morgen": "🌅", "morning": "🌅", "nacht": "🌙",
+    "night": "🌙", "schlafen": "😴", "sleep": "😴", "muede": "😴", "tired": "😴",
+    "warten": "⏳", "wait": "⏳", "schnell": "⚡", "fast": "⚡", "speed": "⚡",
+    "langsam": "🐌", "slow": "🐌", "sofort": "⚡", "jetzt": "⏰", "now": "⏰",
+
+    "essen": "🍽️", "food": "🍽️", "hunger": "😋", "hungry": "😋", "pizza": "🍕",
+    "burger": "🍔", "kaffee": "☕", "coffee": "☕", "bier": "🍺", "beer": "🍺",
+    "wein": "🍷", "wine": "🍷", "wasser": "💧", "water": "💧", "zucker": "🍬",
+    "sugar": "🍬", "kuchen": "🍰", "cake": "🍰", "schokolade": "🍫", "chocolate": "🍫",
+    "fruehstueck": "🥐", "breakfast": "🥐", "kochen": "👨‍🍳", "cooking": "👨‍🍳",
+    "restaurant": "🍴", "vegetarisch": "🥗", "healthy": "🥗", "gesund": "🥗",
+
+    "sport": "🏋️", "training": "🏋️", "workout": "🏋️", "gym": "🏋️", "fitness": "💪",
+    "muskel": "💪", "muscles": "💪", "kraft": "💪", "laufen": "🏃", "run": "🏃",
+    "running": "🏃", "joggen": "🏃", "fussball": "⚽", "football": "⚽", "soccer": "⚽",
+    "team": "👥", "spiel": "🎮", "game": "🎮", "gaming": "🎮", "zocken": "🎮",
+    "gewonnen": "🏆", "gewinnen": "🏆", "win": "🏆", "winner": "🏆", "verloren": "😞",
+    "meister": "🏆", "champion": "🏆", "medaille": "🏅", "olympia": "🏅",
+
+    "reise": "✈️", "travel": "✈️", "urlaub": "🏖️", "holiday": "🏖️", "vacation": "🏖️",
+    "flugzeug": "✈️", "plane": "✈️", "auto": "🚗", "car": "🚗", "zug": "🚆",
+    "train": "🚆", "fahrrad": "🚲", "bike": "🚲", "strand": "🏖️", "beach": "🏖️",
+    "meer": "🌊", "sea": "🌊", "berg": "⛰️", "mountain": "⛰️", "wandern": "🥾",
+    "hiking": "🥾", "stadt": "🏙️", "city": "🏙️", "welt": "🌍", "world": "🌍",
+    "deutschland": "🇩🇪", "germany": "🇩🇪", "amerika": "🇺🇸", "usa": "🇺🇸",
+
+    "haus": "🏠", "home": "🏠", "wohnung": "🏠", "miete": "🔑", "rent": "🔑",
+    "umzug": "📦", "moving": "📦", "zimmer": "🛏️", "bett": "🛏️", "schlaf": "🛏️",
+    "dusche": "🚿", "shower": "🚿", "putzen": "🧽", "clean": "🧽", "ordnung": "🧹",
+    "hund": "🐶", "dog": "🐶", "katze": "🐱", "cat": "🐱", "tier": "🐾", "animal": "🐾",
+
+    "warnung": "⚠️", "warning": "⚠️", "gefahr": "⚠️", "danger": "⚠️", "fehler": "❌",
+    "error": "❌", "falsch": "❌", "wrong": "❌", "richtig": "✅", "correct": "✅",
+    "erfolg": "✅", "success": "✅", "tipp": "💡", "tip": "💡", "trick": "🪄",
+    "geheim": "🤫", "secret": "🤫", "trick17": "🪄", "einfach": "✨", "easy": "✨",
+    "magic": "🪄", "magie": "🪄", "neu": "🆕", "new": "🆕", "beste": "🏆",
+    "best": "🏆", "nummer": "🔢", "number": "🔢", "prozent": "📊", "percent": "📊",
+
+    "gesundheit": "🩺", "health": "🩺", "arzt": "👨‍⚕️", "doctor": "👨‍⚕️", "krankenhaus": "🏥",
+    "medizin": "💊", "medicine": "💊", "krank": "🤒", "sick": "🤒", "schmerz": "😣",
+    "pain": "😣", "energie": "⚡", "energy": "⚡", "vitamin": "🍊", "schlafmangel": "😵",
+
+    "lernen": "📚", "learn": "📚", "schule": "🏫", "school": "🏫", "studium": "🎓",
+    "university": "🎓", "universitaet": "🎓", "buch": "📖", "book": "📖", "lesen": "📖",
+    "read": "📖", "frage": "❓", "question": "❓", "antwort": "💬", "answer": "💬",
+    "sprache": "🗣️", "language": "🗣️", "englisch": "🇬🇧", "deutsch": "🇩🇪",
+    "pruefung": "📝", "exam": "📝", "wissen": "🧠", "knowledge": "🧠", "gehirn": "🧠",
+    "brain": "🧠", "denken": "🤔", "think": "🤔", "verstehen": "🧠", "understand": "🧠",
+
+    "musik": "🎵", "music": "🎵", "song": "🎵", "lied": "🎵", "singen": "🎤",
+    "sing": "🎤", "konzert": "🎤", "concert": "🎤", "tanzen": "💃", "dance": "💃",
+    "film": "🎬", "movie": "🎬", "video": "🎬", "kamera": "📷", "camera": "📷",
+    "foto": "📸", "photo": "📸", "podcast": "🎙️", "microphone": "🎙️",
+
+    "feier": "🎉", "party": "🎉", "feiern": "🎉", "celebrate": "🎉", "geburtstag": "🎂",
+    "birthday": "🎂", "geschenk": "🎁", "gift": "🎁", "weihnachten": "🎄",
+    "christmas": "🎄", "silvester": "🎆", "prost": "🥂", "cheers": "🥂",
+
+    "geheimnis": "🤫", "chance": "🎯", "ziel": "🎯", "goal": "🎯", "traum": "💭",
+    "dream": "💭", "hoffnung": "🌟", "hope": "🌟", "mut": "🦁", "courage": "🦁",
+    "stark": "💪", "strong": "💪", "schwach": "😞", "weak": "😞", "kampf": "🥊",
+    "fight": "🥊", "streit": "😤", "argument": "😤", "recht": "⚖️", "law": "⚖️",
+
+    "feuer": "🔥", "fire": "🔥", "heiss": "🔥", "hot": "🔥", "kalt": "🥶",
+    "cold": "🥶", "regen": "🌧️", "rain": "🌧️", "sonne": "☀️", "sun": "☀️",
+    "schnee": "❄️", "snow": "❄️", "sturm": "🌪️", "storm": "🌪️", "wetter": "🌦️",
+    "weather": "🌦️", "natur": "🌿", "nature": "🌿", "baum": "🌳", "tree": "🌳",
+    "blume": "🌸", "flower": "🌸", "wasserfall": "💦",
+
+    "schreiben": "✍️", "write": "✍️", "notiz": "📝", "note": "📝", "liste": "📋",
+    "list": "📋", "plan": "🗓️", "kalender": "🗓️", "calendar": "🗓️", "termin": "📆",
+    "email": "📧", "mail": "📧", "nachricht": "💬", "message": "💬", "anruf": "📞",
+    "call": "📞", "telefon": "📞", "social": "📲", "instagram": "📸", "tiktok": "🎵",
+    "youtube": "▶️", "follow": "➕", "folgen": "➕", "abonnieren": "🔔", "subscribe": "🔔",
+    "like": "👍", "kommentar": "💬", "comment": "💬", "teilen": "🔁", "share": "🔁"
+  }
+}
